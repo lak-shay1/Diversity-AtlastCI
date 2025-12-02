@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diversity Atlas: Strategic Intelligence Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: "Global Harmony"
+         Backgrounds: Warm Neutrals (Slate-50, Slate-100)
+         Primary: Deep Ocean Blue (Blue-900) - Represents stability and corporate depth.
+         Secondary: Earthy Terracotta (Orange-600) - Represents culture and human connection.
+         Accents: Teal (Teal-500) for growth/positive data, Rose (Rose-500) for threats/alerts.
+    -->
+
+    <!-- Application Structure Plan:
+         1. Dashboard Header: Context setting for the CEO.
+         2. Executive Summary (The "Hook"): High-level stats and "Health Score".
+         3. Competitive Landscape (The "Threats"): Interactive Radar Chart & Comparison Table. 
+            - Goal: Compare Diversity Atlas against Culture Amp and Diversio based on Granularity vs. UX.
+         4. SWOT Analysis Matrix (The "Deep Dive"): Interactive 2x2 grid. Clicking quadrants reveals specific details.
+         5. Growth & Opportunities (The "Future"): Interactive Roadmap/Cards for AI & API expansion.
+         6. Footer: Report metadata.
+         
+         Why this structure? It answers the CEO's questions in order of urgency: "Who threatens us?", "What are our pros/cons?", "How do we grow?".
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Comparison Radar Chart: 
+            - Goal: Compare Feature Density.
+            - Method: Chart.js Radar.
+            - Interaction: Toggle competitors on/off.
+            - Justification: Best way to show multi-variate strengths (Granularity vs. Integration).
+         2. Market Position Scatter Plot:
+            - Goal: Visualize "Niche Specialist" vs. "Generalist".
+            - Method: Chart.js Bubble/Scatter.
+            - Interaction: Tooltips with competitor profiles.
+         3. SWOT Interactive Grid:
+            - Goal: Textual analysis organization.
+            - Method: HTML/Tailwind Grid + JS State.
+            - Interaction: Click to expand details.
+            - Justification: Cleaner than a static list.
+         4. Opportunity Impact Bar Chart:
+            - Goal: Rank growth strategies by potential ROI.
+            - Method: Chart.js Horizontal Bar.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+            color: #1e293b; /* Slate 800 */
+        }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-btn.active {
+            background-color: #0f172a; /* Slate 900 */
+            color: white;
+            border-bottom: 2px solid #ea580c; /* Orange 600 */
+        }
+
+        .swot-cell {
+            transition: all 0.3s ease;
+        }
+        
+        .swot-cell:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Custom Scrollbar for inner content */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center gap-3">
+                        <div class="h-8 w-8 bg-orange-600 rounded-md flex items-center justify-center text-white font-bold text-xl">C</div>
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Cultural Infusion</h1>
+                            <p class="text-xs text-slate-500 font-medium tracking-wide uppercase">Strategic Intelligence Unit</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="hidden md:flex space-x-8" id="nav-container">
+                    <button onclick="navigateTo('dashboard')" class="nav-btn active px-3 py-2 text-sm font-medium text-slate-900 rounded-t-md hover:bg-slate-50 transition-colors">Dashboard</button>
+                    <button onclick="navigateTo('competitors')" class="nav-btn px-3 py-2 text-sm font-medium text-slate-500 rounded-t-md hover:text-slate-900 hover:bg-slate-50 transition-colors">Competitor Intel</button>
+                    <button onclick="navigateTo('swot')" class="nav-btn px-3 py-2 text-sm font-medium text-slate-500 rounded-t-md hover:text-slate-900 hover:bg-slate-50 transition-colors">SWOT Analysis</button>
+                    <button onclick="navigateTo('growth')" class="nav-btn px-3 py-2 text-sm font-medium text-slate-500 rounded-t-md hover:text-slate-900 hover:bg-slate-50 transition-colors">Growth Engine</button>
+                </div>
+                <!-- Mobile Menu Button (Icon only, functionality via simple hidden toggle logic for brevity) -->
+                <div class="md:hidden flex items-center">
+                    <button class="text-slate-500 hover:text-slate-900 focus:outline-none">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="view-section animate-fade-in">
+            <!-- Context Header -->
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-900">Diversity Atlas Status Report</h2>
+                <p class="mt-2 text-lg text-slate-600 max-w-3xl">
+                    Welcome. This dashboard synthesizes current market positioning, competitor threats, and strategic opportunities for the Diversity Atlas platform. The primary focus is shifting from "Data Collection" to "Predictive Intelligence."
+                </p>
+            </div>
+
+            <!-- Top KPIs -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+                <div class="card p-5 border-l-4 border-orange-500">
+                    <div class="text-slate-500 text-sm font-medium uppercase mb-1">Data Granularity Score</div>
+                    <div class="text-3xl font-bold text-slate-900">98/100</div>
+                    <div class="text-xs text-green-600 mt-1"><i class="fas fa-arrow-up"></i> Market Leader</div>
+                </div>
+                <div class="card p-5 border-l-4 border-blue-500">
+                    <div class="text-slate-500 text-sm font-medium uppercase mb-1">Market Threat Level</div>
+                    <div class="text-3xl font-bold text-slate-900">High</div>
+                    <div class="text-xs text-orange-600 mt-1"><i class="fas fa-exclamation-triangle"></i> AI Competitors</div>
+                </div>
+                <div class="card p-5 border-l-4 border-teal-500">
+                    <div class="text-slate-500 text-sm font-medium uppercase mb-1">Growth Potential</div>
+                    <div class="text-3xl font-bold text-slate-900">High</div>
+                    <div class="text-xs text-slate-500 mt-1">Via API & Consulting</div>
+                </div>
+                <div class="card p-5 border-l-4 border-purple-500">
+                    <div class="text-slate-500 text-sm font-medium uppercase mb-1">Retention Risk</div>
+                    <div class="text-3xl font-bold text-slate-900">Medium</div>
+                    <div class="text-xs text-slate-500 mt-1">Bundle consolidation</div>
+                </div>
+            </div>
+
+            <!-- Overview Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-4">Market Share vs. Specialization</h3>
+                    <p class="text-sm text-slate-500 mb-6">Diversity Atlas occupies a unique high-specialization niche but faces pressure from generalist giants.</p>
+                    <div class="chart-container">
+                        <canvas id="marketScatterChart"></canvas>
+                    </div>
+                </div>
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-900 mb-4">Core Competency Breakdown</h3>
+                    <p class="text-sm text-slate-500 mb-6">Our unmatched strength is data granularity (45k+ identifiers), while UX and AI integration are key improvement areas.</p>
+                    <div class="chart-container">
+                        <canvas id="competencyRadarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COMPETITORS VIEW -->
+        <div id="view-competitors" class="view-section hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-900">Competitive Intelligence</h2>
+                <p class="mt-2 text-lg text-slate-600 max-w-3xl">
+                    Who are the threats? We analyze the "Big Three" archetypes threatening Diversity Atlas: The Employee Experience Giant, The AI Specialist, and The HR Suite.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                <!-- Competitor 1 -->
+                <div class="card p-6 border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-10 w-10 bg-pink-100 rounded-full flex items-center justify-center text-pink-600 font-bold">CA</div>
+                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs font-bold rounded-full">Primary Threat</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900">Culture Amp</h3>
+                    <p class="text-sm text-slate-500 italic mb-4">"The Employee Experience Unicorn"</p>
+                    <ul class="space-y-3 text-sm text-slate-600">
+                        <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i> <strong>Strength:</strong> Massive integration ecosystem & brand dominance.</li>
+                        <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i> <strong>Tactics:</strong> Bundling DEI into general engagement surveys.</li>
+                        <li class="flex items-start"><i class="fas fa-times text-orange-500 mt-1 mr-2"></i> <strong>Weakness:</strong> Generic cultural categories; lacks granular nuance.</li>
+                    </ul>
+                </div>
+
+                <!-- Competitor 2 -->
+                <div class="card p-6 border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold">DV</div>
+                        <span class="px-2 py-1 bg-orange-100 text-orange-800 text-xs font-bold rounded-full">Tech Innovator</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900">Diversio</h3>
+                    <div class="text-sm text-slate-500 italic mb-4">"The AI-First Specialist"</div>
+                    <ul class="space-y-3 text-sm text-slate-600">
+                        <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i> <strong>Strength:</strong> Recommendation engine (AI) that suggests fixes automatically.</li>
+                        <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i> <strong>Tactics:</strong> Speed-to-insight; focusing on "What to do" not just "What is".</li>
+                        <li class="flex items-start"><i class="fas fa-times text-orange-500 mt-1 mr-2"></i> <strong>Weakness:</strong> Data depth is lower than Diversity Atlas.</li>
+                    </ul>
+                </div>
+
+                <!-- Competitor 3 -->
+                <div class="card p-6 border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-10 w-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 font-bold">WD</div>
+                        <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-bold rounded-full">Sleeping Giant</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900">Workday / SAP</h3>
+                    <div class="text-sm text-slate-500 italic mb-4">"The Embedded Incumbents"</div>
+                    <ul class="space-y-3 text-sm text-slate-600">
+                        <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i> <strong>Strength:</strong> Users already have the data there; zero friction adoption.</li>
+                        <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i> <strong>Tactics:</strong> "Good enough" analytics included for free.</li>
+                        <li class="flex items-start"><i class="fas fa-times text-orange-500 mt-1 mr-2"></i> <strong>Weakness:</strong> Very rigid data structures; poor cultural nuance.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold text-slate-900 mb-6">Feature Gap Analysis</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm text-left text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3">Feature</th>
+                                <th scope="col" class="px-6 py-3 text-orange-600 font-bold">Diversity Atlas</th>
+                                <th scope="col" class="px-6 py-3">Culture Amp</th>
+                                <th scope="col" class="px-6 py-3">Diversio</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="px-6 py-4 font-medium text-slate-900">Cultural Granularity</td>
+                                <td class="px-6 py-4 text-green-600 font-bold">Extremely High (Mutuality)</td>
+                                <td class="px-6 py-4">Low (Census Categories)</td>
+                                <td class="px-6 py-4">Medium</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 font-medium text-slate-900">Global Coverage</td>
+                                <td class="px-6 py-4 text-green-600 font-bold">High</td>
+                                <td class="px-6 py-4">High</td>
+                                <td class="px-6 py-4">Medium</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 font-medium text-slate-900">AI Recommendations</td>
+                                <td class="px-6 py-4 text-red-500">Developing</td>
+                                <td class="px-6 py-4">Medium</td>
+                                <td class="px-6 py-4 text-green-600 font-bold">Core Feature</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 font-medium text-slate-900">Implementation Speed</td>
+                                <td class="px-6 py-4">Weeks (Survey heavy)</td>
+                                <td class="px-6 py-4">Days (Integration)</td>
+                                <td class="px-6 py-4">Days</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SWOT VIEW -->
+        <div id="view-swot" class="view-section hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-900">Strategic Analysis (SWOT)</h2>
+                <p class="mt-2 text-lg text-slate-600 max-w-3xl">
+                    A deep dive into the "Blesses and Minuses." Click any card to reveal strategic implications.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 h-auto">
+                <!-- Strengths -->
+                <div class="card p-6 border-t-4 border-green-500 swot-cell cursor-pointer group" onclick="toggleSwot('strength-details')">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-2xl font-bold text-slate-900 mb-2">Strengths</h3>
+                        <div class="bg-green-100 p-2 rounded-full"><i class="fas fa-dumbbell text-green-600"></i></div>
+                    </div>
+                    <p class="text-slate-500 mb-4 group-hover:text-slate-700">The core "Blesses" of the platform.</p>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700">
+                        <li><strong>Unmatched Data Granularity:</strong> 45,000+ identifiers allow for "Mutuality" mapping no one else can do.</li>
+                        <li><strong>Scientific Rigor:</strong> Backed by UNESCO partnerships and deep anthropological research.</li>
+                        <li><strong>Global Applicability:</strong> Not US-centric; works for multinational complexity.</li>
+                    </ul>
+                    <div id="strength-details" class="hidden mt-4 pt-4 border-t border-slate-100 text-sm text-slate-600 bg-slate-50 p-3 rounded">
+                        <strong>Strategic Implication:</strong> Market to highly complex, multinational organizations (UN, global NGOs, Fortune 500s) where generic "Black/White/Asian" categories fail. The complexity is the moat.
+                    </div>
+                </div>
+
+                <!-- Weaknesses -->
+                <div class="card p-6 border-t-4 border-orange-500 swot-cell cursor-pointer group" onclick="toggleSwot('weakness-details')">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-2xl font-bold text-slate-900 mb-2">Weaknesses</h3>
+                        <div class="bg-orange-100 p-2 rounded-full"><i class="fas fa-arrow-down text-orange-600"></i></div>
+                    </div>
+                    <p class="text-slate-500 mb-4 group-hover:text-slate-700">Internal limitations to address.</p>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700">
+                        <li><strong>Survey Fatigue:</strong> Requires significant user input compared to passive scraping.</li>
+                        <li><strong>Niche Positioning:</strong> Seen as a "nice to have" plugin rather than a core OS.</li>
+                        <li><strong>UX Friction:</strong> Can be complex to interpret for non-expert HR managers.</li>
+                    </ul>
+                    <div id="weakness-details" class="hidden mt-4 pt-4 border-t border-slate-100 text-sm text-slate-600 bg-slate-50 p-3 rounded">
+                        <strong>Fix:</strong> Invest heavily in API integrations (HRIS) to pre-fill data and reduce survey length. Simplify dashboard for "Executive View" vs "Analyst View".
+                    </div>
+                </div>
+
+                <!-- Opportunities -->
+                <div class="card p-6 border-t-4 border-blue-500 swot-cell cursor-pointer group" onclick="toggleSwot('opportunity-details')">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-2xl font-bold text-slate-900 mb-2">Opportunities</h3>
+                        <div class="bg-blue-100 p-2 rounded-full"><i class="fas fa-lightbulb text-blue-600"></i></div>
+                    </div>
+                    <p class="text-slate-500 mb-4 group-hover:text-slate-700">Growth avenues to exploit.</p>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700">
+                        <li><strong>AI & Predictive Analytics:</strong> "If we hire X demographic, our cultural innovation score goes up Y%."</li>
+                        <li><strong>Benchmarking as a Service:</strong> Sell the aggregated data insights (anonymized) as an industry report.</li>
+                        <li><strong>Consulting Upsell:</strong> Use data to sell high-margin transformation workshops.</li>
+                    </ul>
+                    <div id="opportunity-details" class="hidden mt-4 pt-4 border-t border-slate-100 text-sm text-slate-600 bg-slate-50 p-3 rounded">
+                        <strong>Strategy:</strong> Launch "Diversity Atlas Intelligence" – a quarterly subscription for industry benchmarks, moving revenue from one-off audits to recurring SaaS + Data sales.
+                    </div>
+                </div>
+
+                <!-- Threats -->
+                <div class="card p-6 border-t-4 border-red-500 swot-cell cursor-pointer group" onclick="toggleSwot('threat-details')">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-2xl font-bold text-slate-900 mb-2">Threats</h3>
+                        <div class="bg-red-100 p-2 rounded-full"><i class="fas fa-shield-alt text-red-600"></i></div>
+                    </div>
+                    <p class="text-slate-500 mb-4 group-hover:text-slate-700">External risks to mitigate.</p>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700">
+                        <li><strong>Budget Consolidation:</strong> Companies cutting niche SaaS to keep just Workday/Culture Amp.</li>
+                        <li><strong>Legal/Privacy Pushback:</strong> Stricter GDPR/data sovereignty laws making granular ethnic data collection harder.</li>
+                        <li><strong>"AI Washing":</strong> Competitors claiming to do what we do but cheaper/faster (even if less accurate).</li>
+                    </ul>
+                    <div id="threat-details" class="hidden mt-4 pt-4 border-t border-slate-100 text-sm text-slate-600 bg-slate-50 p-3 rounded">
+                        <strong>Defense:</strong> Double down on compliance and "Data Sovereignty" as a feature. Prove the ROI of <i>accurate</i> data vs. fast data.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GROWTH STRATEGY VIEW -->
+        <div id="view-growth" class="view-section hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-900">Growth & Acceleration Engine</h2>
+                <p class="mt-2 text-lg text-slate-600 max-w-3xl">
+                    "How can we grow it further?" A prioritized roadmap focusing on Product, Ecosystem, and Commercialization.
+                </p>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Strategy Chart -->
+                <div class="w-full lg:w-1/2">
+                    <div class="card p-6 h-full">
+                        <h3 class="text-lg font-semibold text-slate-900 mb-4">Projected ROI by Initiative</h3>
+                        <p class="text-sm text-slate-500 mb-6">Investment in AI Prediction and API Ecosystem yields the highest long-term returns.</p>
+                        <div class="chart-container">
+                            <canvas id="growthBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Items Accordion -->
+                <div class="w-full lg:w-1/2 space-y-4">
+                    <!-- Item 1 -->
+                    <div class="card p-5 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleGrowthDetail('growth-1')">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-800">1. The "API First" Pivot</h4>
+                            <span class="bg-teal-100 text-teal-800 text-xs px-2 py-1 rounded">Tech</span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-2">Integrate directly into Workday/SAP.</p>
+                        <div id="growth-1" class="hidden mt-3 text-sm text-slate-600 border-t pt-2">
+                            Make Diversity Atlas the "Intel Inside" for major HR platforms. Don't fight them for screen time; feed their dashboards with our superior data.
+                        </div>
+                    </div>
+
+                    <!-- Item 2 -->
+                    <div class="card p-5 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleGrowthDetail('growth-2')">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-800">2. "Mutuality" AI Copilot</h4>
+                            <span class="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded">Product</span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-2">Automated insights on cultural overlap.</p>
+                        <div id="growth-2" class="hidden mt-3 text-sm text-slate-600 border-t pt-2">
+                            Develop an LLM-based interface where a CEO asks "Why is my Berlin team struggling?" and the AI correlates cultural data to suggest "High communication style gap detected."
+                        </div>
+                    </div>
+
+                    <!-- Item 3 -->
+                    <div class="card p-5 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleGrowthDetail('growth-3')">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-800">3. Cultural Certification</h4>
+                            <span class="bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded">Marketing</span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-2">Create the "ISO Standard" for diversity.</p>
+                        <div id="growth-3" class="hidden mt-3 text-sm text-slate-600 border-t pt-2">
+                            Launch a "Diversity Atlas Certified" seal. Companies pay for the audit to display the badge, driving virality and trust.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="md:flex md:items-center md:justify-between">
+                <div class="text-sm text-slate-500">
+                    &copy; 2023 Cultural Infusion. Internal Research Document.
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <span class="text-xs text-slate-400">Generated for CEO Review</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // State Management
+        const state = {
+            currentView: 'dashboard',
+            charts: {}
+        };
+
+        // Navigation Logic
+        function navigateTo(viewId) {
+            // Update Tab Styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-slate-900', 'border-orange-600');
+                btn.classList.add('text-slate-500');
+                // Re-add active style logic conceptually, but simplistically here:
+                if(btn.getAttribute('onclick').includes(viewId)) {
+                    btn.classList.add('active');
+                    btn.classList.remove('text-slate-500');
+                }
+            });
+
+            // Hide all sections
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+
+            // Show target section
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            // Trigger chart resize/update if needed when visible
+            if (viewId === 'dashboard' || viewId === 'growth') {
+               // Optional: state.charts.marketScatter.update(); 
+            }
+        }
+
+        // Interaction Logic: SWOT Toggles
+        function toggleSwot(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // Interaction Logic: Growth Accordion
+        function toggleGrowthDetail(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // Chart 1: Market Scatter (Dashboard)
+        function initScatterChart() {
+            const ctx = document.getElementById('marketScatterChart').getContext('2d');
+            state.charts.marketScatter = new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Diversity Atlas',
+                            data: [{x: 95, y: 30, r: 20}], // High Specialist, Low Generalist
+                            backgroundColor: 'rgba(234, 88, 12, 0.8)', // Orange
+                            borderColor: 'rgba(234, 88, 12, 1)',
+                        },
+                        {
+                            label: 'Culture Amp',
+                            data: [{x: 40, y: 90, r: 25}], // Med Specialist, High Generalist
+                            backgroundColor: 'rgba(236, 72, 153, 0.6)', // Pink
+                            borderColor: 'rgba(236, 72, 153, 1)',
+                        },
+                        {
+                            label: 'Diversio',
+                            data: [{x: 65, y: 60, r: 15}], // Good balance
+                            backgroundColor: 'rgba(59, 130, 246, 0.6)', // Blue
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                        },
+                        {
+                            label: 'Workday/HRIS',
+                            data: [{x: 20, y: 95, r: 30}], // Low Specialist, Max Generalist
+                            backgroundColor: 'rgba(100, 116, 139, 0.4)', // Slate
+                            borderColor: 'rgba(100, 116, 139, 1)',
+                        }
+                    ]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Data Granularity & Cultural Depth' },
+                            min: 0, max: 100,
+                            grid: { display: false }
+                        },
+                        y: {
+                            title: { display: true, text: 'Platform Breadth (HR Suite Integration)' },
+                            min: 0, max: 100,
+                             grid: { display: true, color: '#f1f5f9' }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': (Depth: ' + context.raw.x + ', Breadth: ' + context.raw.y + ')';
+                                }
+                            }
+                        },
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // Chart 2: Competency Radar (Dashboard)
+        function initRadarChart() {
+            const ctx = document.getElementById('competencyRadarChart').getContext('2d');
+            state.charts.competencyRadar = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Data Detail', 'UX/UI', 'AI/Prediction', 'Integration', 'Global Reach', 'Benchmarks'],
+                    datasets: [{
+                        label: 'Diversity Atlas',
+                        data: [100, 60, 40, 50, 90, 85],
+                        fill: true,
+                        backgroundColor: 'rgba(234, 88, 12, 0.2)',
+                        borderColor: 'rgb(234, 88, 12)',
+                        pointBackgroundColor: 'rgb(234, 88, 12)',
+                    }, {
+                        label: 'Market Average',
+                        data: [50, 80, 70, 85, 60, 60],
+                        fill: true,
+                        backgroundColor: 'rgba(148, 163, 184, 0.2)',
+                        borderColor: 'rgb(148, 163, 184)',
+                        pointBackgroundColor: 'rgb(148, 163, 184)',
+                        borderDash: [5, 5]
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e2e8f0' },
+                            grid: { color: '#e2e8f0' },
+                            pointLabels: {
+                                font: { size: 12, family: 'Inter' },
+                                color: '#475569'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // Chart 3: Growth ROI Bar (Growth)
+        function initGrowthChart() {
+            const ctx = document.getElementById('growthBarChart').getContext('2d');
+            state.charts.growthBar = new Chart(ctx, {
+                type: 'bar',
+                indexAxis: 'y',
+                data: {
+                    labels: ['API Integration (HRIS)', 'AI Predictive Engine', 'Certifications/Badging', 'Consulting Services', 'Self-Serve SMB Tier'],
+                    datasets: [{
+                        label: 'Projected ROI Score (0-10)',
+                        data: [9.5, 8.8, 7.5, 6.0, 5.5],
+                        backgroundColor: [
+                            'rgba(13, 148, 136, 0.8)', // Teal
+                            'rgba(13, 148, 136, 0.8)',
+                            'rgba(234, 88, 12, 0.6)', // Orange
+                            'rgba(100, 116, 139, 0.6)',
+                            'rgba(100, 116, 139, 0.4)',
+                        ],
+                        borderColor: 'transparent',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 10,
+                            title: { display: true, text: 'Strategic Value / ROI Potential' }
+                        },
+                        y: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Initialize everything on load
+        document.addEventListener('DOMContentLoaded', () => {
+            initScatterChart();
+            initRadarChart();
+            initGrowthChart();
+        });
+
+    </script>
+</body>
+</html>
